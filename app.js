@@ -3,9 +3,9 @@
     const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/1lXW_K5pN7kU4hThZI2u-5zWmnZFpvpjd0Xy9bvbcFhE/export?format=csv&gid=0';
     const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw2AjPYajbXUv9C9JJenKhs-1GyCJuBO6LstQuOjKk6rjw2ZkwajVecJgoDGmENzXJ-JQ/exec';
     const XLSX_CDN_URL = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
-    const TA_RATE = 3.15;
-    const CAR_TA_RATE = 7.25;
-    const csvCache = { value:null, fetchedAt:0 };
+    const TA_RATE = TadaCore.rates.Bike;
+    const CAR_TA_RATE = TadaCore.rates.Car;
+    const csvCache = { value:null, index:null, fetchedAt:0, promise:null };
     const CSV_CACHE_MS = 120000;
     const searchTypeInput = document.getElementById('searchType');
     const engineerSuggestions = document.getElementById('engineerSuggestions');
@@ -21,8 +21,8 @@
     let activeSuggestion = -1;
     let engineerNamePromise = null;
     let showingSuggestions = false;
-    function normalizedText(value) { return String(value || '').trim().replace(/\\s+/g,' ').toLocaleLowerCase(); }
-    function hideEngineerSuggestions() {
+    function normalizedText(value) { return TadaCore.normalize(value); }
+        function hideEngineerSuggestions() {
       engineerSuggestions.hidden = true;
       engineerSuggestions.replaceChildren();
       machineInput.setAttribute('aria-expanded','false');
@@ -32,20 +32,11 @@
     }
     async function loadEngineerNames() {
       if (engineerNames.length) return engineerNames;
-      if (!engineerNamePromise) {
-        engineerNamePromise = loadSourceRows().then(rows => {
-          const unique = new Map();
-          rows.forEach(row => {
-            const name = String(row['Engineer Name'] || '').trim().replace(/\\s+/g,' ');
-            if(name && !unique.has(normalizedText(name))) unique.set(normalizedText(name),name);
-          });
-          engineerNames = [...unique.values()].sort((a,b)=>a.localeCompare(b));
-          return engineerNames;
-        }).finally(()=>{engineerNamePromise=null;});
-      }
-      return engineerNamePromise;
+      const index = await loadSourceIndex();
+      engineerNames = index.names;
+      return engineerNames;
     }
-    function showEngineerSuggestions() {
+        function showEngineerSuggestions() {
       if(searchTypeInput.value!=='engineer') {hideEngineerSuggestions();return;}
       const q = normalizedText(machineInput.value);
       const matches = engineerNames.filter(name=>normalizedText(name).includes(q)).slice(0,60);
@@ -101,16 +92,26 @@
       }
       return false;
     }
-    async function loadSourceRows() {
-      if (csvCache.value && Date.now() - csvCache.fetchedAt < CSV_CACHE_MS) return csvCache.value;
-      const response = await fetch(SHEET_CSV_URL, {cache:'no-store'});
-      if (!response.ok) throw new Error('Could not access deputation source data.');
-      const parsed = parseRows(await response.text());
-      csvCache.value = parsed;
-      csvCache.fetchedAt = Date.now();
-      return parsed;
+    async function loadSourceIndex() {
+      if (csvCache.index && Date.now() - csvCache.fetchedAt < CSV_CACHE_MS) return csvCache.index;
+      if (csvCache.promise) return csvCache.promise;
+      csvCache.promise = (async () => {
+        const response = await fetch(SHEET_CSV_URL, {cache:'no-store'});
+        if (!response.ok) throw new Error('Could not access deputation source data.');
+        const rows = parseRows(await response.text());
+        const index = TadaCore.createIndex(rows);
+        csvCache.value = rows;
+        csvCache.index = index;
+        csvCache.fetchedAt = Date.now();
+        engineerNames = index.names;
+        return index;
+      })();
+      try { return await csvCache.promise; } finally { csvCache.promise = null; }
     }
-    const LIST_HEADERS = ['S.No.', 'Date', 'Engineer Name', 'Call Type', 'Complaint', 'Customer Name', 'Machine No.', "Site's Location", 'Mode Of Transport', 'Total KM', 'TA Amt.', 'DA Amount', 'Hotel Charges', 'Total TA + DA'];
+    async function loadSourceRows() {
+      return (await loadSourceIndex()).rows;
+    }
+        const LIST_HEADERS = ['S.No.', 'Date', 'Engineer Name', 'Call Type', 'Complaint', 'Customer Name', 'Machine No.', "Site's Location", 'Mode Of Transport', 'Total KM', 'TA Amt.', 'DA Amount', 'Hotel Charges', 'Total TA + DA'];
 
     const landingPage = document.getElementById('landingPage');
     const appPage = document.getElementById('appPage');
@@ -188,56 +189,16 @@
       return String(Math.round(Number(value || 0)));
     }
 
-    function getScriptUrl() {
-      const savedUrl = localStorage.getItem('selectedRowsScriptUrl') || '';
-      if (savedUrl && !savedUrl.includes('docs.google.com/spreadsheets') && isAppsScriptUrl(savedUrl)) return savedUrl;
-      return DEFAULT_APPS_SCRIPT_URL;
-    }
-
-    function isAppsScriptUrl(url) {
-      return /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(url) || /^https:\/\/script\.googleusercontent\.com\//.test(url);
-    }
-
-    function callAppsScriptJsonp(params) {
-      const scriptUrl = getScriptUrl();
-      return new Promise((resolve, reject) => {
-        const callbackName = `appsScriptCallback_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
-        const script = document.createElement('script');
-        const query = new URLSearchParams({ ...params, callback: callbackName });
-        const timeout = setTimeout(() => {
-          cleanup();
-          reject(new Error('Apps Script did not respond.'));
-        }, 8000);
-
-        function cleanup() {
-          clearTimeout(timeout);
-          delete window[callbackName];
-          script.remove();
-        }
-
-        window[callbackName] = data => {
-          cleanup();
-          if (data && data.ok === false) reject(data);
-          else resolve(data);
-        };
-
-        script.onerror = () => {
-          cleanup();
-          reject(new Error('Could not reach Apps Script Web App.'));
-        };
-
-        script.src = `${scriptUrl}?${query.toString()}`;
-        document.body.appendChild(script);
-      });
-    }
-
-    // Local cache is display-only; saving always requires server confirmation.
+    const callAppsScriptJsonp = params => TadaApi.call(params, DEFAULT_APPS_SCRIPT_URL);
+        // Local cache is display-only; saving always requires server confirmation.
     function getListsState() {
-      return JSON.parse(localStorage.getItem('machineListsState') || '{"nextListId":1,"lists":{},"rowKeys":{}}');
+      try { return JSON.parse(localStorage.getItem('machineListsState') || '{"nextListId":1,"lists":{},"rowKeys":{}}'); }
+      catch (_) { return { nextListId:1, lists:{}, rowKeys:{} }; }
     }
 
     function setListsState(state) {
-      localStorage.setItem('machineListsState', JSON.stringify(state));
+      try { localStorage.setItem('machineListsState', JSON.stringify(state)); }
+      catch (_) { /* Browser cache is optional; Google Sheet remains authoritative. */ }
     }
 
     function cleanHeader(value) {
@@ -291,11 +252,8 @@
       return '';
     }
 
-    function buildRowKey(row) {
-      return [row.DATE, row['Engineer Name'], row['Machine No.']].map(value => String(value || '').trim().toLowerCase()).join('|');
-    }
-
-    function parseCsvRows(csvText) {
+    function buildRowKey(row) { return TadaCore.rowKey(row); }
+        function parseCsvRows(csvText) {
       const rows = [];
       let row = [];
       let value = '';
@@ -517,18 +475,12 @@
       statusEl.className='status muted';
       searchBtn.disabled=true;
       try {
-        const allRows=await loadSourceRows();
+        const index = await loadSourceIndex();
         const type=searchTypeInput.value;
         const nameQuery=normalizedText(query);
         const exactName=type==='engineer' && selectedEngineer && normalizedText(selectedEngineer)===nameQuery;
-        const matching=allRows.filter(row=>{
-          if(type==='call')return normalizedText(row['Call ID'])===nameQuery;
-          if(type==='engineer'){
-            const n=normalizedText(row['Engineer Name']);
-            return exactName?n===nameQuery:n.includes(nameQuery);
-          }
-          return normalizedText(row['Machine No.'])===nameQuery;
-        }).sort((a,b)=>parseDisplayDateForSort(b.DATE)-parseDisplayDateForSort(a.DATE));
+        const matching=[...TadaCore.search(index,type,query,exactName)]
+          .sort((a,b)=>parseDisplayDateForSort(b.DATE)-parseDisplayDateForSort(a.DATE));
         searchRowsCache=matching.map(row=>({...row,existingListNo:null,addedToCurrent:currentListRows.some(x=>x.RowKey===row.RowKey)}));
         if(!searchRowsCache.length){
           statusEl.textContent='No matching records found.';
@@ -651,26 +603,16 @@
     }
 
     function getModalAmounts() {
-      const modeOfTransport = modeOfTransportInput.value;
-      const isBike = modeOfTransport === 'Bike';
-      const isCar = modeOfTransport === 'Car';
-      const isPerKm = isBike || isCar;
-      const applicableRate = isCar ? CAR_TA_RATE : TA_RATE;
-      const km = Number(totalKmInput.value);
-      const validKm = totalKmInput.value !== '' && !Number.isNaN(km) && km >= 0;
-      const manualTaRaw = totalTaInput.value === '' ? 0 : Number(totalTaInput.value);
-      const validManualTa = !Number.isNaN(manualTaRaw) && manualTaRaw >= 0;
-      const totalTa = isPerKm ? (validKm ? Math.round(km * applicableRate) : 0) : (validManualTa ? Math.round(manualTaRaw) : 0);
-      const daType = daTypeInput.value;
-      const customDa = Number(daAmountInput.value || 0);
-      const daAmount = daType === 'Half' ? 125 : daType === 'Full' ? 250 : daType === 'Other' ? Math.round(customDa) : 0;
-      const hotelChargesRaw = hotelChargesInput.value === '' ? 0 : Number(hotelChargesInput.value);
-      const validHotel = !Number.isNaN(hotelChargesRaw) && hotelChargesRaw >= 0;
-      const hotelCharges = validHotel ? Math.round(hotelChargesRaw) : 0;
-      return { km, validKm, modeOfTransport, isBike, isCar, isPerKm, applicableRate, totalTa, validManualTa, daType, daAmount, hotelCharges, validHotel, totalTaDa: totalTa + daAmount + hotelCharges };
+      return TadaCore.calculate({
+        mode: modeOfTransportInput.value,
+        kmText: totalKmInput.value,
+        manualTaText: totalTaInput.value,
+        daType: daTypeInput.value,
+        otherDaText: daAmountInput.value,
+        hotelText: hotelChargesInput.value
+      });
     }
-
-    function updateModalCalculations() {
+        function updateModalCalculations() {
       const amounts = getModalAmounts();
       const isOtherDa = daTypeInput.value === 'Other';
       totalTaInput.readOnly = amounts.isPerKm;
@@ -680,9 +622,10 @@
       daAmountInput.readOnly = !isOtherDa;
       if (!isOtherDa) daAmountInput.value = formatAmount(amounts.daAmount);
       totalTaDaInput.value = formatAmount(amounts.totalTaDa);
-      saveModalBtn.disabled = !amounts.validKm || !amounts.validManualTa || !amounts.validHotel;
+      saveModalBtn.disabled = !amounts.validKm || !amounts.validManualTa || !amounts.validHotel || !amounts.validDa;
       if (!amounts.validKm && totalKmInput.value !== '') modalError.textContent = 'Total KM must be greater than or equal to 0.';
       else if (!amounts.validManualTa) modalError.textContent = 'TA Amt. must be greater than or equal to 0.';
+      else if (!amounts.validDa) modalError.textContent = 'Other DA must be a non-negative amount.';
       else if (!amounts.validHotel) modalError.textContent = 'Hotel Charges must be greater than or equal to 0.';
       else modalError.textContent = '';
     }
@@ -698,8 +641,8 @@
         modalError.textContent = 'TA Amt. must be greater than or equal to 0.';
         return;
       }
-      if (!amounts.validHotel) {
-        modalError.textContent = 'Hotel Charges must be greater than or equal to 0.';
+      if (!amounts.validHotel || !amounts.validDa) {
+        modalError.textContent = 'DA and hotel charges must be valid non-negative amounts.';
         return;
       }
 
