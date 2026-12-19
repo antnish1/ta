@@ -480,6 +480,7 @@
       });
     }
 
+    // Local cache is display-only; saving always requires server confirmation.
     function getListsState() {
       return JSON.parse(localStorage.getItem('machineListsState') || '{"nextListId":1,"lists":{},"rowKeys":{}}');
     }
@@ -768,7 +769,7 @@
           if(type === 'engineer') return String(row['Engineer Name'] || '').toLowerCase().includes(query.toLowerCase());
           return String(row['Machine No.'] || '').trim() === query;
         }).sort((a,b) => parseDisplayDateForSort(b.DATE)-parseDisplayDateForSort(a.DATE));
-        if(matching.length > 250) throw new Error('Too many matches. Please use a more specific search.');
+        if(matching.length > 60) throw new Error('More than 60 records match. Please use a more specific search.');
         const existing = await getExistingRows(matching.map(row => row.RowKey));
         const currentKeys = new Set(currentListRows.map(row=>row.RowKey));
         searchRowsCache = matching.map(row=>({...row,existingListNo:existing[row.RowKey]||null,addedToCurrent:currentKeys.has(row.RowKey)}));
@@ -840,7 +841,7 @@
       ].forEach(([label, value]) => {
         const item = document.createElement('div');
         item.className = 'detail-item';
-        item.innerHTML = `<span>${escapeHtml(label)}</span>${escapeHtml(value || '-')}</span>`;
+        item.innerHTML = `<span>${escapeHtml(label)}</span>${escapeHtml(value || '-')}`;
         modalDetails.appendChild(item);
       });
       siteLocationInput.value = selectedModalRow["Site's Location"] || '';
