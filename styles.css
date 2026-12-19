@@ -407,3 +407,25 @@ button:not(:disabled){will-change:transform}
  .pager-actions{width:100%;justify-content:space-between}
  .suggestions{max-height:260px}
 }
+
+
+/* Functional refinement controls — visually light and compact. */
+.search-refinements{margin:11px 0 4px;max-width:930px;border-top:1px solid #ebeff2;padding-top:8px}
+.search-refinements summary{display:inline-flex;align-items:center;gap:10px;cursor:pointer;list-style:none;user-select:none;font-weight:750;color:#2a6571;font-size:11.5px;padding:5px 1px;border-radius:4px}
+.search-refinements summary::-webkit-details-marker{display:none}
+.search-refinements summary::before{content:"⚙";font-size:12px}
+.search-refinements summary::after{content:"⌄";font-size:13px;transition:transform .18s ease}
+.search-refinements[open] summary::after{transform:rotate(180deg)}
+.search-refinements summary span{font-size:10.5px;color:#8b9fa9;font-weight:500}
+.search-refinements summary:focus-visible{outline:2px solid #0aa69e;outline-offset:4px}
+.refinement-fields{display:grid;grid-template-columns:minmax(140px,1.3fr) repeat(2,minmax(135px,1fr)) auto;gap:10px;align-items:end;padding:12px 0 4px}
+.refinement-fields button{height:40px}
+button:not(:disabled):hover{filter:brightness(.98)}
+table tbody tr{transition:background-color .15s ease}
+#totalTa,#totalDa,#grandTotal{font-variant-numeric:tabular-nums}
+.total-box strong{transition:color .22s ease}
+@media(max-width:700px){
+ .refinement-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .refinement-fields>div:first-child{grid-column:1/-1}
+ .refinement-fields button{grid-column:1/-1}
+}
