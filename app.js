@@ -161,6 +161,7 @@
     let searchRowsCache = [];
     let currentListRows = [];
     let selectedModalRow = null;
+    let saveInFlight = false;
     let listSyncPromise = null;
     let xlsxLoadPromise = null;
 
@@ -646,6 +647,9 @@
         return;
       }
 
+      if (saveInFlight) return;
+      saveInFlight = true;
+      saveModalBtn.disabled = true;
       setLoading(true, 'Saving row...');
       // List numbers are now server-confirmed before the builder opens.
 
@@ -681,21 +685,51 @@
         addItemLocally(item);
         markSearchRowAdded(item.RowKey);
         closeModal();
-        showToast('✓ Row added successfully.');
+        showToast('Entry saved to Google Sheet.');
       } catch (err) {
-        if (err.duplicate) {
-          markSearchRowDuplicate(item.RowKey, err.existingListNo);
+        // A lost response does not mean the server failed. Reconcile before suggesting a retry.
+        let reconciliation = 'unknown';
+        try {
+          const existing = await getExistingRows([item.RowKey]);
+          const foundList = existing[item.RowKey];
+          if (foundList) {
+            if (String(foundList) === String(currentListId)) {
+              const savedList = await callAppsScriptJsonp({ action:'getList', listId: currentListId });
+              const confirmed = savedList.rows?.find(row => row.RowKey === item.RowKey);
+              if (confirmed) {
+                reconciliation = 'saved';
+                if (!currentListRows.some(row => row.RowKey === item.RowKey))
+                  addItemLocally(normalizeListItem(confirmed));
+              }
+            } else {
+              reconciliation = 'duplicate';
+              markSearchRowDuplicate(item.RowKey, foundList);
+              showToast('Already saved in List No. '+foundList+'.', 'error');
+            }
+          } else reconciliation = 'not-saved';
+        } catch (_) {
+          // Keep the editor open when we cannot determine the server's state.
+        }
+        if (reconciliation === 'saved') {
+          markSearchRowAdded(item.RowKey);
           closeModal();
-          showToast(`Already added in List No. ${err.existingListNo}.`, 'error');
+          showToast('Entry confirmed saved in Google Sheet.');
+        } else if (reconciliation === 'duplicate') {
+          closeModal();
         } else {
-          modalError.textContent = 'Google Sheet save failed. Your entry was not added; please retry.';
-          showToast('Could not save row to Google Sheet.', 'error');
+          modalError.textContent = reconciliation === 'not-saved'
+            ? 'Entry was not saved. Review the details and try again.'
+            : 'Save status could not be confirmed. Check your connection before retrying to avoid duplicates.';
+          showToast('Unable to confirm entry save.', 'error');
         }
       } finally {
+        saveInFlight = false;
         setLoading(false);
+        if (selectedModalRow) updateModalCalculations();
       }
     }
 
+    
     function addItemLocally(item) {
       currentListRows.push(item);
       const state = getListsState();
@@ -770,7 +804,7 @@
 
       xlsxLoadPromise = new Promise((resolve, reject) => {
         const script = document.createElement('script');
-        const timeout = setTimeout(() => reject(new Error('Excel library load timed out.')), 8000);
+        const timeout = setTimeout(() => reject(new Error('Excel library load timed out.')), 12000);
         script.src = XLSX_CDN_URL;
         script.onload = () => {
           clearTimeout(timeout);
@@ -783,11 +817,17 @@
         document.head.appendChild(script);
       });
 
+      xlsxLoadPromise = xlsxLoadPromise.catch(error => {
+        xlsxLoadPromise = null;
+        throw error;
+      });
       return xlsxLoadPromise;
     }
 
     function escapeCsvValue(value) {
-      const text = String(value ?? '');
+      // Protect spreadsheet applications from evaluating imported customer strings as formulas.
+      const original = String(value ?? '');
+      const text = /^[=+@\-\t\r]/.test(original.trimStart()) ? "'" + original : original;
       return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
     }
 
@@ -818,6 +858,15 @@
       try {
         const xlsx = await loadXlsxLibrary();
         const worksheet = xlsx.utils.aoa_to_sheet(aoa);
+        // Readable column widths; preserve historic columns and export order.
+        worksheet['!cols'] = LIST_HEADERS.map(header => ({ wch: ({
+          'S.No.':7, 'Date':14, 'Engineer Name':25, 'Call Type':12,
+          'Complaint':33, 'Customer Name':31, 'Machine No.':17,
+          "Site's Location":24, 'Mode Of Transport':20,
+          'Total KM':13, 'TA Amt.':14, 'DA Amount':14,
+          'Hotel Charges':17, 'Total TA + DA':19
+        })[header] || 16 }));
+        worksheet['!autofilter'] = { ref: 'A3:N' + (3 + currentListRows.length) };
         const workbook = xlsx.utils.book_new();
         xlsx.utils.book_append_sheet(workbook, worksheet, 'TA_DA_List');
         xlsx.writeFile(workbook, `ta_da_list_${currentListId}.xlsx`);
