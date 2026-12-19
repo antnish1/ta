@@ -174,7 +174,7 @@
       .modal { width:calc(100vw - 20px); max-height:calc(100vh - 35px); overflow:auto; }
     }
   </style>
-  <link rel="stylesheet" href="./redesign.css?v=3" />
+  <link rel="stylesheet" href="./redesign.css?v=4" />
 </head>
 <body>
   <div id="loaderOverlay" class="loader-overlay" aria-live="polite" aria-busy="true">
@@ -238,13 +238,14 @@
               <option value="engineer">Engineer Name</option>
             </select>
           </div>
-          <div class="field">
+          <div class="field suggest-field">
             <label for="machineNo">Search Value</label>
-            <input id="machineNo" type="text" placeholder="Enter machine number" autocomplete="off" />
+            <input id="machineNo" type="text" placeholder="Enter machine number" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="engineerSuggestions" />
+            <div id="engineerSuggestions" class="suggestions" role="listbox" hidden></div>
           </div>
           <button id="searchBtn" class="btn-primary">Search Records</button>
         </div>
-        <div id="status" class="status muted"></div>
+        <div id="status" class="status muted" role="status" aria-live="polite"></div>
         <div class="table-wrap">
           <table id="resultTable" hidden>
             <thead>
@@ -254,6 +255,14 @@
             </thead>
             <tbody></tbody>
           </table>
+        </div>
+        <div id="resultPager" class="result-pager" hidden>
+          <span id="resultRange">0 results</span>
+          <div class="pager-actions">
+            <button type="button" id="prevResultPage" class="btn-secondary" disabled aria-label="Previous result page">‹ Previous</button>
+            <span id="resultPageLabel" class="pager-number">Page 1</span>
+            <button type="button" id="nextResultPage" class="btn-secondary" aria-label="Next result page">Next ›</button>
+          </div>
         </div>
       </section>
 
@@ -278,10 +287,12 @@
           </table>
         </div>
         <div id="emptyListMessage" class="status muted">No rows added yet.</div>
-        <div class="totals">
-          <div class="total-box">Total TA<strong id="totalTa">0.00</strong></div>
-          <div class="total-box">Total DA<strong id="totalDa">0.00</strong></div>
-          <div class="total-box">Grand Total TA + DA<strong id="grandTotal">0.00</strong></div>
+        <div class="totals" aria-label="Prepared list totals">
+          <div class="total-box"><span>Total TA</span><strong id="totalTa">0.00</strong></div>
+          <span class="total-separator" aria-hidden="true"></span>
+          <div class="total-box"><span>Total DA</span><strong id="totalDa">0.00</strong></div>
+          <span class="total-separator" aria-hidden="true"></span>
+          <div class="total-box grand-total"><span>Grand Total <small>TA + DA + Hotel</small></span><strong id="grandTotal">0.00</strong></div>
         </div>
       </section>
     </section>
@@ -365,6 +376,99 @@
     const csvCache = { value:null, fetchedAt:0 };
     const CSV_CACHE_MS = 120000;
     const searchTypeInput = document.getElementById('searchType');
+    const engineerSuggestions = document.getElementById('engineerSuggestions');
+    const resultPager = document.getElementById('resultPager');
+    const resultRange = document.getElementById('resultRange');
+    const prevResultPage = document.getElementById('prevResultPage');
+    const nextResultPage = document.getElementById('nextResultPage');
+    const resultPageLabel = document.getElementById('resultPageLabel');
+    const RESULTS_PER_PAGE = 40;
+    let resultPage = 0;
+    let engineerNames = [];
+    let selectedEngineer = '';
+    let activeSuggestion = -1;
+    let engineerNamePromise = null;
+    let showingSuggestions = false;
+    function normalizedText(value) { return String(value || '').trim().replace(/\\s+/g,' ').toLocaleLowerCase(); }
+    function hideEngineerSuggestions() {
+      engineerSuggestions.hidden = true;
+      engineerSuggestions.replaceChildren();
+      machineInput.setAttribute('aria-expanded','false');
+      machineInput.removeAttribute('aria-activedescendant');
+      activeSuggestion = -1;
+      showingSuggestions = false;
+    }
+    async function loadEngineerNames() {
+      if (engineerNames.length) return engineerNames;
+      if (!engineerNamePromise) {
+        engineerNamePromise = loadSourceRows().then(rows => {
+          const unique = new Map();
+          rows.forEach(row => {
+            const name = String(row['Engineer Name'] || '').trim().replace(/\\s+/g,' ');
+            if(name && !unique.has(normalizedText(name))) unique.set(normalizedText(name),name);
+          });
+          engineerNames = [...unique.values()].sort((a,b)=>a.localeCompare(b));
+          return engineerNames;
+        }).finally(()=>{engineerNamePromise=null;});
+      }
+      return engineerNamePromise;
+    }
+    function showEngineerSuggestions() {
+      if(searchTypeInput.value!=='engineer') {hideEngineerSuggestions();return;}
+      const q = normalizedText(machineInput.value);
+      const matches = engineerNames.filter(name=>normalizedText(name).includes(q)).slice(0,60);
+      engineerSuggestions.replaceChildren();
+      if (!matches.length) {
+        const empty=document.createElement('div');empty.className='suggestion-empty';
+        empty.textContent=engineerNames.length?'No matching engineer. Try a different name.':'No engineer names available.';
+        engineerSuggestions.appendChild(empty);
+      } else matches.forEach((name,index)=>{
+        const btn=document.createElement('button');btn.type='button';btn.className='suggestion-item';btn.role='option';
+        btn.id='engineer-option-'+index;btn.setAttribute('aria-selected','false');
+        btn.textContent=name;
+        btn.addEventListener('mousedown',event=>event.preventDefault());
+        btn.addEventListener('click',()=>chooseEngineer(name));
+        engineerSuggestions.appendChild(btn);
+      });
+      engineerSuggestions.hidden=false;showingSuggestions=true;
+      machineInput.setAttribute('aria-expanded','true');activeSuggestion=-1;
+    }
+    function chooseEngineer(name) {
+      machineInput.value=name;
+      selectedEngineer=name;
+      hideEngineerSuggestions();
+      machineInput.focus();
+      searchRows();
+    }
+    async function prepareEngineerSuggestions() {
+      if(searchTypeInput.value!=='engineer')return;
+      try {
+        await loadEngineerNames();
+        if(searchTypeInput.value==='engineer' && document.activeElement===machineInput)showEngineerSuggestions();
+      } catch(err) {
+        hideEngineerSuggestions();
+        statusEl.textContent='Could not load engineer names. You can still enter a name and search.';
+        statusEl.className='status error-text';
+      }
+    }
+    function handleSuggestionKeys(event) {
+      if (searchTypeInput.value!=='engineer')return false;
+      if(event.key==='Escape' && showingSuggestions) {event.preventDefault();hideEngineerSuggestions();return true;}
+      if(!showingSuggestions)return false;
+      const options=[...engineerSuggestions.querySelectorAll('.suggestion-item')];
+      if((event.key==='ArrowDown'||event.key==='ArrowUp')&&options.length) {
+        event.preventDefault();
+        activeSuggestion=(activeSuggestion+(event.key==='ArrowDown'?1:-1)+options.length)%options.length;
+        options.forEach((option,index)=>option.setAttribute('aria-selected',String(index===activeSuggestion)));
+        machineInput.setAttribute('aria-activedescendant',options[activeSuggestion].id);
+        options[activeSuggestion].scrollIntoView({block:'nearest'});
+        return true;
+      }
+      if(event.key==='Enter' && activeSuggestion>=0 && options[activeSuggestion]){
+        event.preventDefault();chooseEngineer(options[activeSuggestion].textContent);return true;
+      }
+      return false;
+    }
     async function loadSourceRows() {
       if (csvCache.value && Date.now() - csvCache.fetchedAt < CSV_CACHE_MS) return csvCache.value;
       const response = await fetch(SHEET_CSV_URL, {cache:'no-store'});
@@ -764,47 +868,83 @@
     }
 
     async function searchRows() {
-      const query = machineInput.value.trim();
+      const query=machineInput.value.trim();
+      hideEngineerSuggestions();
       if (!query) {
-        statusEl.textContent = 'Please enter a search value.';
-        statusEl.className = 'status error-text';
+        statusEl.textContent='Please enter a search value.';
+        statusEl.className='status error-text';
         return;
       }
       setLoading(true, 'Searching deputation records...');
-      resultTable.hidden = true;
-      resultTbody.innerHTML = '';
-      statusEl.textContent = '';
-      statusEl.className = 'status muted';
-      searchBtn.disabled = true;
+      resultTable.hidden=true;
+      resultPager.hidden=true;
+      resultTbody.replaceChildren();
+      searchRowsCache=[];
+      resultPage=0;
+      statusEl.textContent='';
+      statusEl.className='status muted';
+      searchBtn.disabled=true;
       try {
-        const allRows = await loadSourceRows();
-        const type = searchTypeInput.value;
-        const matching = allRows.filter(row => {
-          if(type === 'call') return String(row['Call ID'] || '').trim().toLowerCase() === query.toLowerCase();
-          if(type === 'engineer') return String(row['Engineer Name'] || '').toLowerCase().includes(query.toLowerCase());
-          return String(row['Machine No.'] || '').trim() === query;
-        }).sort((a,b) => parseDisplayDateForSort(b.DATE)-parseDisplayDateForSort(a.DATE));
-        if(matching.length > 60) throw new Error('More than 60 records match. Please use a more specific search.');
-        const existing = await getExistingRows(matching.map(row => row.RowKey));
-        const currentKeys = new Set(currentListRows.map(row=>row.RowKey));
-        searchRowsCache = matching.map(row=>({...row,existingListNo:existing[row.RowKey]||null,addedToCurrent:currentKeys.has(row.RowKey)}));
-        if (!searchRowsCache.length) {
-          statusEl.textContent = 'No matching records found.';
-          statusEl.className = 'status muted';
+        const allRows=await loadSourceRows();
+        const type=searchTypeInput.value;
+        const nameQuery=normalizedText(query);
+        const exactName=type==='engineer' && selectedEngineer && normalizedText(selectedEngineer)===nameQuery;
+        const matching=allRows.filter(row=>{
+          if(type==='call')return normalizedText(row['Call ID'])===nameQuery;
+          if(type==='engineer'){
+            const n=normalizedText(row['Engineer Name']);
+            return exactName?n===nameQuery:n.includes(nameQuery);
+          }
+          return normalizedText(row['Machine No.'])===nameQuery;
+        }).sort((a,b)=>parseDisplayDateForSort(b.DATE)-parseDisplayDateForSort(a.DATE));
+        searchRowsCache=matching.map(row=>({...row,existingListNo:null,addedToCurrent:currentListRows.some(x=>x.RowKey===row.RowKey)}));
+        if(!searchRowsCache.length){
+          statusEl.textContent='No matching records found.';
+          statusEl.className='status muted';
           return;
         }
-        renderSearchRows();
-        statusEl.textContent = searchRowsCache.length + ' matching record(s). Existing list entries are locked.';
-        statusEl.className = 'status success-text';
-      } catch (err) {
-        statusEl.textContent = 'Search unavailable: '+(err.message||'Please retry.');
-        statusEl.className = 'status error-text';
-      } finally { searchBtn.disabled = false; setLoading(false); }
+        await loadResultPage(0);
+        statusEl.textContent=searchRowsCache.length+' matching record(s). Select an entry to calculate TA/DA.';
+        statusEl.className='status success-text';
+      } catch(err){
+        statusEl.textContent='Search unavailable: '+(err.message||'Please retry.');
+        statusEl.className='status error-text';
+        resultTable.hidden=true;
+        resultPager.hidden=true;
+      } finally { searchBtn.disabled=false;setLoading(false); }
     }
 
-    function renderSearchRows() {
+    async function loadResultPage(page) {
+      const pageCount=Math.ceil(searchRowsCache.length/RESULTS_PER_PAGE);
+      if(!pageCount)return;
+      const nextPage=Math.min(Math.max(0,page),pageCount-1);
+      prevResultPage.disabled=true;nextResultPage.disabled=true;
+      const first=nextPage*RESULTS_PER_PAGE;
+      const visible=searchRowsCache.slice(first,first+RESULTS_PER_PAGE);
+      // Only check RowKeys on the visible page to keep JSONP URLs safely small.
+      const existing=await getExistingRows([...new Set(visible.map(row=>row.RowKey).filter(Boolean))]);
+      const currentKeys=new Set(currentListRows.map(row=>row.RowKey));
+      visible.forEach(row=>{
+        row.existingListNo=existing[row.RowKey]||null;
+        row.addedToCurrent=currentKeys.has(row.RowKey);
+      });
+      resultPage=nextPage;
+      renderSearchRows();
+      resultPager.hidden=pageCount<=1;
+      resultRange.textContent='Showing '+(first+1)+'–'+Math.min(first+RESULTS_PER_PAGE,searchRowsCache.length)+' of '+searchRowsCache.length;
+      resultPageLabel.textContent='Page '+(nextPage+1)+' / '+pageCount;
+      prevResultPage.disabled=nextPage===0;nextResultPage.disabled=nextPage>=pageCount-1;
+    }
+
+    async function changeResultPage(direction) {
+      prevResultPage.disabled=true;nextResultPage.disabled=true;
+      try {await loadResultPage(resultPage+direction);}
+      catch(err) {statusEl.textContent='Could not check duplicate records. Please retry.';statusEl.className='status error-text';}
+    }
+
+        function renderSearchRows() {
       resultTbody.innerHTML = '';
-      searchRowsCache.forEach((row, index) => {
+      searchRowsCache.slice(resultPage * RESULTS_PER_PAGE, (resultPage+1) * RESULTS_PER_PAGE).forEach((row, index) => {
         const tr = document.createElement('tr');
         const actionTd = document.createElement('td');
         const btn = document.createElement('button');
@@ -823,7 +963,7 @@
         } else {
           btn.className = 'btn-add';
           btn.textContent = '+';
-          btn.addEventListener('click', () => openRowModal(index));
+          btn.addEventListener('click', () => openRowModal(resultPage * RESULTS_PER_PAGE + index));
         }
 
         actionTd.appendChild(btn);
@@ -1125,11 +1265,30 @@
       preparedByInput.focus();
     });
     searchTypeInput.addEventListener('change', () => {
-      machineInput.placeholder = searchTypeInput.value === 'engineer' ? 'Enter engineer name' : searchTypeInput.value === 'call' ? 'Enter call ID' : 'Enter machine number';
-      resultTable.hidden = true; statusEl.textContent = '';
+      hideEngineerSuggestions();
+      selectedEngineer='';
+      machineInput.value='';
+      machineInput.placeholder = searchTypeInput.value === 'engineer' ? 'Type to find an engineer…' : searchTypeInput.value === 'call' ? 'Enter call ID' : 'Enter machine number';
+      resultTable.hidden=true;resultPager.hidden=true;statusEl.textContent='';
+      if(searchTypeInput.value==='engineer')prepareEngineerSuggestions();
     });
+    machineInput.addEventListener('focus',prepareEngineerSuggestions);
+    machineInput.addEventListener('input',()=>{
+      selectedEngineer='';
+      if(searchTypeInput.value==='engineer')prepareEngineerSuggestions();
+      else hideEngineerSuggestions();
+    });
+    machineInput.addEventListener('keydown',event=>{
+      if(handleSuggestionKeys(event))return;
+      if(event.key==='Enter') {event.preventDefault();searchRows();}
+    });
+    document.addEventListener('pointerdown',event=>{
+      if(!engineerSuggestions.contains(event.target)&&event.target!==machineInput)hideEngineerSuggestions();
+    });
+    prevResultPage.addEventListener('click',()=>changeResultPage(-1));
+    nextResultPage.addEventListener('click',()=>changeResultPage(1));
     searchBtn.addEventListener('click', searchRows);
-    machineInput.addEventListener('keydown', event => { if (event.key === 'Enter') searchRows(); });
+
     modeOfTransportInput.addEventListener('change', () => {
       // Never carry a calculated Bike/Car amount into a manually entered Bus/Train claim.
       totalTaInput.value = '';
