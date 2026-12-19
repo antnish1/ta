@@ -741,12 +741,41 @@
     }
 
     function buildPrintableHtml() {
-      const rowsHtml = currentListRows.map(row => `<tr>${LIST_HEADERS.map(header => `<td>${escapeHtml(row[header] || '')}</td>`).join('')}</tr>`).join('');
-      return `<!doctype html><html><head><title>TA-DA List No. ${currentListId}</title><style>body{font-family:Arial,sans-serif;margin:24px;}h1{display:flex;justify-content:center;align-items:baseline;gap:42px;font-size:20px;margin-bottom:18px;}.print-list-no{font-weight:800;letter-spacing:.3px;}.print-date{font-family:Georgia,serif;font-style:italic;font-weight:600;color:#444;}table{border-collapse:collapse;width:100%;font-size:12px;}th,td{border:1px solid #333;padding:6px;text-align:left;}th{background:#eee}.sign{display:flex;justify-content:space-between;margin-top:54px;font-weight:bold;}</style></head><body><h1><span class="print-list-no">TA-DA List No. - ${escapeHtml(currentListId)}</span><span class="print-date">Date : ${todayDisplay()}</span></h1><table><thead><tr>${LIST_HEADERS.map(header => `<th>${header}</th>`).join('')}</tr></thead><tbody>${rowsHtml}</tbody></table><div class="sign"><div>Prepared By: ${escapeHtml(currentPreparedBy)}</div><div>Posted By: ___________</div></div></body></html>`;
+      const totals = calculateTotals();
+      const hotel = currentListRows.reduce((sum,row)=>sum+Number(row['Hotel Charges'] || 0),0);
+      const rowsHtml = currentListRows.map(row =>
+        '<tr>' + LIST_HEADERS.map(header=>'<td>'+escapeHtml(row[header] ?? '')+'</td>').join('') + '</tr>'
+      ).join('');
+      const printCss = `
+        @page{size:A4 landscape;margin:10mm}
+        body{font:9px Arial,sans-serif;color:#172e3f;margin:0}
+        header{display:flex;align-items:flex-end;justify-content:space-between;padding:0 0 9px;border-bottom:2px solid #1c6676;margin-bottom:12px}
+        h1{font-size:16px;letter-spacing:-.2px;margin:0}
+        .subtitle{font-size:9px;color:#586f7e;margin-top:4px}
+        .date{color:#456577;font-weight:bold}
+        table{width:100%;border-collapse:collapse;table-layout:fixed}
+        th,td{border:1px solid #bacbd5;padding:5px 4px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+        th{background:#eaf2f5;color:#254e63;font-size:8px}
+        tfoot td{background:#ecf6f4;font-weight:800}
+        tr{break-inside:avoid}
+        .sign{display:flex;justify-content:space-between;margin-top:36px;font-size:10px;font-weight:700}
+        .footer{border-top:1px solid #d9e4e9;padding-top:8px;color:#748894;margin-top:25px;font-size:8px}
+      `;
+      return '<!doctype html><html><head><meta charset="utf-8"><title>TA/DA List '+escapeHtml(currentListId)+'</title><style>'
+        +printCss+'</style></head><body>'
+        +'<header><div><h1>FRONTIER · TA/DA LIST #'+escapeHtml(currentListId)+'</h1><div class="subtitle">Engineer Tour Allowance · Prepared By: '+escapeHtml(currentPreparedBy)+'</div></div><div class="date">Printed: '+todayDisplay()+'</div></header>'
+        +'<table><thead><tr>'+LIST_HEADERS.map(header=>'<th>'+escapeHtml(header)+'</th>').join('')+'</tr></thead><tbody>'+rowsHtml+'</tbody>'
+        +'<tfoot><tr><td colspan="10">TOTAL · '+currentListRows.length+' entries</td><td>'+formatAmount(totals.ta)+'</td><td>'+formatAmount(totals.da)+'</td><td>'+formatAmount(hotel)+'</td><td>'+formatAmount(totals.grand)+'</td></tr></tfoot></table>'
+        +'<div class="sign"><span>Prepared By: '+escapeHtml(currentPreparedBy)+'</span><span>Posted By: __________________</span></div>'
+        +'<div class="footer">Generated from Frontier TA/DA List Builder</div></body></html>';
     }
 
     function printList() {
       const win = window.open('', '_blank');
+      if (!win) {
+        showToast('Popup blocked. Allow popups for this site to print the list.', 'error');
+        return;
+      }
       win.document.write(buildPrintableHtml());
       win.document.close();
       win.focus();
@@ -805,7 +834,11 @@
         [`TA-DA List No. - ${currentListId}`, `Date : ${todayDisplay()}`],
         [],
         LIST_HEADERS,
-        ...currentListRows.map(row => LIST_HEADERS.map(header => row[header] || '')),
+        ...currentListRows.map(row => LIST_HEADERS.map(header => {
+          const value = row[header] ?? '';
+          return ['S.No.', 'Total KM', 'TA Amt.', 'DA Amount', 'Hotel Charges', 'Total TA + DA'].includes(header)
+            && value !== '' && Number.isFinite(Number(value)) ? Number(value) : value;
+        })),
         [],
         ['Prepared By:', currentPreparedBy, 'Posted By:', '___________']
       ];
