@@ -162,7 +162,7 @@
     let currentListRows = [];
     let selectedModalRow = null;
     let saveInFlight = false;
-    let listSyncPromise = null;
+
     let xlsxLoadPromise = null;
 
     function setLoading(isLoading, message = 'Loading...') {
@@ -191,18 +191,7 @@
     }
 
     const callAppsScriptJsonp = params => TadaApi.call(params, DEFAULT_APPS_SCRIPT_URL);
-        // Local cache is display-only; saving always requires server confirmation.
-    function getListsState() {
-      try { return JSON.parse(localStorage.getItem('machineListsState') || '{"nextListId":1,"lists":{},"rowKeys":{}}'); }
-      catch (_) { return { nextListId:1, lists:{}, rowKeys:{} }; }
-    }
-
-    function setListsState(state) {
-      try { localStorage.setItem('machineListsState', JSON.stringify(state)); }
-      catch (_) { /* Browser cache is optional; Google Sheet remains authoritative. */ }
-    }
-
-    function cleanHeader(value) {
+        function cleanHeader(value) {
       return String(value ?? '').toLowerCase().replace(/\s+/g, ' ').replace(/[.]/g, '').trim();
     }
 
@@ -317,15 +306,6 @@
       });
     }
 
-    function localExistingMap(rowKeys) {
-      const state = getListsState();
-      const result = {};
-      Object.entries(state.rowKeys || {}).forEach(([rowKey, listNo]) => {
-        if (!rowKeys || rowKeys.includes(rowKey)) result[rowKey] = listNo;
-      });
-      return result;
-    }
-
     async function getExistingRows(rowKeys) {
       const data = await callAppsScriptJsonp({ action: 'getExistingRows', payload: JSON.stringify({ rowKeys }) });
       if (!data || data.ok !== true) throw new Error('Duplicate check failed.');
@@ -343,60 +323,20 @@
       setLoading(true, 'Creating list in Google Sheet...');
       landingStatus.textContent = '';
       try {
-        const data = await callAppsScriptJsonp({ action: 'createList', payload: JSON.stringify({ preparedBy }) });
+        const requestId = 'tada_' + Date.now() + '_' + Math.floor(Math.random() * 1000000);
+        const data = await callAppsScriptJsonp({ action: 'createList', payload: JSON.stringify({ preparedBy, requestId }) });
         if (!data || data.ok !== true || !data.listId) throw new Error('Server did not confirm the list number.');
         openList(data.listId, preparedBy);
         showToast('List No. ' + data.listId + ' created successfully.');
       } catch (err) {
-        landingStatus.textContent = 'Could not create list. Please check your connection and retry.';
+        landingStatus.textContent = 'List creation was not confirmed. It may have succeeded; check the Lists sheet before creating another list.';
         landingStatus.className = 'status error-text';
-        showToast('List creation failed. No local list was created.', 'error');
+        showToast('Cannot confirm list creation. Check the list history before retrying.', 'error');
       } finally {
         createListBtn.disabled = false;
         setLoading(false);
       }
     }
-
-    function createLocalList(preparedBy) {
-      const state = getListsState();
-      const id = state.nextListId;
-      state.nextListId += 1;
-      state.lists[id] = { preparedBy, rows: [] };
-      setListsState(state);
-      return id;
-    }
-
-    async function syncCreatedList(preparedBy, localListId) {
-      try {
-        const data = await callAppsScriptJsonp({ action: 'createList', payload: JSON.stringify({ preparedBy }) });
-        if (!data || !data.listId || String(data.listId) === String(localListId)) {
-          showToast(`List No. ${localListId} is ready.`);
-          return;
-        }
-
-        migrateLocalListId(localListId, data.listId, preparedBy);
-        currentListId = data.listId;
-        currentListInfo.textContent = `List No: ${data.listId} | Prepared By: ${preparedBy}`;
-        showToast(`Google Sheet List No. ${data.listId} is ready.`);
-      } catch (err) {
-        showToast('Google Sheet is slow/unavailable. You can continue with the local list.', 'error');
-      }
-    }
-
-    function migrateLocalListId(oldId, newId, preparedBy) {
-      const state = getListsState();
-      const oldList = state.lists[oldId] || { preparedBy, rows: [] };
-      oldList.rows = (oldList.rows || []).map(row => ({ ...row, 'List No.': newId }));
-      state.lists[newId] = oldList;
-      delete state.lists[oldId];
-      Object.entries(state.rowKeys || {}).forEach(([rowKey, listNo]) => {
-        if (String(listNo) === String(oldId)) state.rowKeys[rowKey] = newId;
-      });
-      setListsState(state);
-      currentListRows = oldList.rows;
-      renderCurrentList();
-    }
-
 
     function openList(listId, preparedBy) {
       currentListId = listId;
@@ -731,16 +671,12 @@
 
     
     function addItemLocally(item) {
-      currentListRows.push(item);
-      const state = getListsState();
-      state.lists[currentListId] = { preparedBy: currentPreparedBy, rows: currentListRows };
-      state.rowKeys = state.rowKeys || {};
-      state.rowKeys[item.RowKey] = currentListId;
-      setListsState(state);
+      // The server has already confirmed this entry. Browser state is only the current view.
+      if (!currentListRows.some(row => row.RowKey === item.RowKey)) currentListRows.push(item);
       renderCurrentList();
     }
 
-    function markSearchRowAdded(rowKey) {
+        function markSearchRowAdded(rowKey) {
       searchRowsCache = searchRowsCache.map(row => row.RowKey === rowKey ? { ...row, addedToCurrent: true } : row);
       renderSearchRows();
     }
