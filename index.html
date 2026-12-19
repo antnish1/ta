@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TA/DA List Builder</title>
+  <title>Frontier | TA/DA List Builder</title>
   <style>
     :root {
       --bg: #d7dce3;
@@ -112,6 +112,67 @@
       .modal-actions { flex-direction: row; }
       .modal-actions button { width: auto; flex: 1; }
     }
+
+    /* Professional compact refresh — retains existing data fields and operations */
+    :root { --bg:#f3f6f9; --card:#fff; --section-search:#fff; --section-list:#fff; --text:#14283d; --muted:#62758a; --border:#dce5eb; --accent:#0a9b92; --accent-dark:#087f78; --success:#087e67; --danger:#c33c44; --disabled:#f3f6f9; --duplicate:#fff5e5; }
+    body { background:var(--bg); font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif; line-height:1.4; }
+    .page-shell { max-width:1500px; padding:18px 24px 26px; }
+    .header { margin:-18px -24px 18px; padding:16px 24px; display:flex; justify-content:space-between; align-items:center; gap:12px; background:#122d43; color:white; border-bottom:3px solid #18b7ad; }
+    .header h1 { font-size:21px; letter-spacing:-.4px; }
+    .header .muted { font-size:12px; color:#b9cedc; margin:3px 0 0; }
+    h2 { font-size:17px; letter-spacing:-.2px; margin-bottom:4px; }
+    h3 { font-size:15px; }
+    .card { border-radius:12px; padding:16px; box-shadow:0 2px 8px rgba(15,40,61,.035); margin-bottom:12px; }
+    .landing { min-height:calc(100vh - 170px); }
+    .landing .card { max-width:610px; background:#fff; border-top:4px solid #0a9b92; }
+    .search-card,.list-card { background:white; border-color:var(--border); }
+    .toolbar { margin-bottom:10px; }
+    .badge { border-radius:8px; padding:7px 10px; background:#eaf8f7; border-color:#b8e4df; color:#087a71; font-size:12px; }
+    label { font-size:12px; margin-bottom:4px; color:#486075; }
+    input,select { font-size:13px; padding:8px 10px; height:37px; border-radius:7px; }
+    input:focus,select:focus { outline:2px solid #b4e9e3; border-color:#098f86; }
+    button { font-size:12px; padding:9px 13px; border-radius:8px; transition:background .15s,transform .15s; }
+    button:active:not(:disabled) { transform:translateY(1px); }
+    .btn-primary { background:#0a9b92; color:#fff; }
+    .btn-primary:hover:not(:disabled) { background:#087f78; }
+    .btn-secondary { background:#eaf1f5; color:#244158; }
+    .btn-new-list { background:#183d58; color:white; }
+    .btn-add { background:#dbf5f1; color:#067d73; }
+    .btn-danger { background:#e9eef2; color:#34485d; }
+    .btn-danger:hover:not(:disabled) { background:#dce5eb; }
+    .btn-close { background:#f0f3f6; color:#35465a; border-color:#e1e8ee; }
+    .table-wrap { margin-top:10px; border-radius:9px; max-height:430px; overflow:auto; }
+    table { min-width:1000px; font-size:12px; }
+    th,td { padding:8px 9px; vertical-align:middle; }
+    th { color:#486075; background:#f2f6f9; position:sticky; top:0; z-index:1; font-size:11px; white-space:nowrap; }
+    tbody tr:hover { background:#f4fafb; }
+    .totals { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:10px; }
+    .total-box { border-radius:9px; padding:10px 12px; font-size:12px; color:#63758a; }
+    .total-box strong { color:#16364c; font-size:19px; margin-top:2px; }
+    .total-box:last-child { background:#e9f8f5; border-color:#b9e6dc; }
+    .footer { color:#8493a0; font-size:11px; }
+    .search-controls { display:grid; grid-template-columns:170px minmax(220px,1fr) auto; gap:10px; align-items:end; }
+    .search-controls .field { min-width:0; }
+    .search-controls button { min-height:37px; }
+    .section-note { font-size:12px; color:#7a8b99; margin:0 0 8px; }
+    .summary-bar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+    .summary-title { display:flex; flex-direction:column; gap:3px; }
+    .app-page .card { animation:appear .2s ease-out; }
+    @keyframes appear { from { opacity:.75; transform:translateY(3px); } to { opacity:1; transform:translateY(0); } }
+    @media(max-width:700px) {
+      .page-shell { padding:12px; }
+      .header { margin:-12px -12px 12px; padding:13px 14px; }
+      .header h1 { font-size:17px; }
+      .card { padding:12px; }
+      .search-controls { grid-template-columns:1fr 1fr; gap:7px; }
+      .search-controls .field:nth-child(2) { grid-column:1 / -1; grid-row:2; }
+      .search-controls button { grid-column:2; grid-row:1; }
+      .totals { gap:5px; }
+      .total-box { padding:9px 7px; font-size:10px; }
+      .total-box strong { font-size:15px; }
+      .toolbar button,.toolbar .badge { width:auto; }
+      .modal { width:calc(100vw - 20px); max-height:calc(100vh - 35px); overflow:auto; }
+    }
   </style>
 </head>
 <body>
@@ -122,13 +183,13 @@
 
   <main class="page-shell">
     <header class="header">
-      <h1>TA-DA Calculation System</h1>
-      <p class="muted">Frontier Commercial Vehicle Pvt. Ltd.</p>
+      <h1>TA/DA List Builder</h1>
+      <p class="muted">Frontier Commercial Vehicles · Engineer tour bill preparation</p>
     </header>
 
     <section id="landingPage" class="landing">
       <div class="card">
-        <h2>Create New List</h2>
+        <h2>Prepare a New TA/DA List</h2>\n        <p class="section-note">Create a list, find engineer calls, and add travel allowances.</p>
         <div class="form-grid">
           <div>
             <label for="preparedBy">Prepared By</label>
@@ -157,17 +218,26 @@
     <section id="appPage" class="app-page" hidden>
       <div class="toolbar">
         <span id="currentListInfo" class="badge">No active list</span>
-        <button id="newListBtn" class="btn-new-list">Create Another List</button>
+        <button id="newListBtn" class="btn-new-list">+ New List</button>
       </div>
 
       <section class="card search-card">
-        <h2>Search Machine Number</h2>
-        <div class="form-row">
-          <div style="min-width:260px; flex:1;">
-            <label for="machineNo">Machine No.</label>
-            <input id="machineNo" type="text" placeholder="Example: 3460308" />
+        <h2>Find Deputation Records</h2>
+        <p class="section-note">Search records, then select eligible visits to add to the current list.</p>
+        <div class="search-controls">
+          <div class="field">
+            <label for="searchType">Search By</label>
+            <select id="searchType">
+              <option value="machine">Machine Number</option>
+              <option value="call">Call ID</option>
+              <option value="engineer">Engineer Name</option>
+            </select>
           </div>
-          <button id="searchBtn" class="btn-primary">Search</button>
+          <div class="field">
+            <label for="machineNo">Search Value</label>
+            <input id="machineNo" type="text" placeholder="Enter machine number" autocomplete="off" />
+          </div>
+          <button id="searchBtn" class="btn-primary">Search Records</button>
         </div>
         <div id="status" class="status muted"></div>
         <div class="table-wrap">
@@ -185,11 +255,11 @@
       <section class="card list-card">
         <div class="toolbar">
           <div>
-            <h2>Current List</h2>
+            <h2>Prepared TA/DA Entries</h2>
           </div>
           <div class="form-row">
-            <button id="printBtn" class="btn-secondary" disabled>Print List</button>
-            <button id="downloadBtn" class="btn-primary" disabled>Download Excel</button>
+            <button id="printBtn" class="btn-secondary" disabled>Print</button>
+            <button id="downloadBtn" class="btn-primary" disabled>Export Excel</button>
           </div>
         </div>
         <div class="table-wrap">
@@ -279,6 +349,18 @@
     const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw2AjPYajbXUv9C9JJenKhs-1GyCJuBO6LstQuOjKk6rjw2ZkwajVecJgoDGmENzXJ-JQ/exec';
     const XLSX_CDN_URL = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
     const TA_RATE = 3.15;
+    const csvCache = { value:null, fetchedAt:0 };
+    const CSV_CACHE_MS = 120000;
+    const searchTypeInput = document.getElementById('searchType');
+    async function loadSourceRows() {
+      if (csvCache.value && Date.now() - csvCache.fetchedAt < CSV_CACHE_MS) return csvCache.value;
+      const response = await fetch(SHEET_CSV_URL, {cache:'no-store'});
+      if (!response.ok) throw new Error('Could not access deputation source data.');
+      const parsed = parseRows(await response.text());
+      csvCache.value = parsed;
+      csvCache.fetchedAt = Date.now();
+      return parsed;
+    }
     const LIST_HEADERS = ['S.No.', 'Date', 'Engineer Name', 'Call Type', 'Complaint', 'Customer Name', 'Machine No.', "Site's Location", 'Mode Of Transport', 'Total KM', 'TA Amt.', 'DA Amount', 'Hotel Charges', 'Total TA + DA'];
 
     const landingPage = document.getElementById('landingPage');
@@ -348,6 +430,9 @@
       return `${String(today.getDate()).padStart(2, '0')}/${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`;
     }
 
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    }
     function formatAmount(value) {
       return String(Math.round(Number(value || 0)));
     }
@@ -531,12 +616,9 @@
     }
 
     async function getExistingRows(rowKeys) {
-      try {
-        const data = await callAppsScriptJsonp({ action: 'getExistingRows', payload: JSON.stringify({ rowKeys }) });
-        return data.existing || {};
-      } catch (err) {
-        return localExistingMap(rowKeys);
-      }
+      const data = await callAppsScriptJsonp({ action: 'getExistingRows', payload: JSON.stringify({ rowKeys }) });
+      if (!data || data.ok !== true) throw new Error('Duplicate check failed.');
+      return data.existing || {};
     }
 
     async function createNewList() {
@@ -546,11 +628,22 @@
         landingStatus.className = 'status error-text';
         return;
       }
-
-      const localListId = createLocalList(preparedBy);
-      openList(localListId, preparedBy);
-      showToast(`List No. ${localListId} created. Syncing with Google Sheet...`);
-      listSyncPromise = syncCreatedList(preparedBy, localListId);
+      createListBtn.disabled = true;
+      setLoading(true, 'Creating list in Google Sheet...');
+      landingStatus.textContent = '';
+      try {
+        const data = await callAppsScriptJsonp({ action: 'createList', payload: JSON.stringify({ preparedBy }) });
+        if (!data || data.ok !== true || !data.listId) throw new Error('Server did not confirm the list number.');
+        openList(data.listId, preparedBy);
+        showToast('List No. ' + data.listId + ' created successfully.');
+      } catch (err) {
+        landingStatus.textContent = 'Could not create list. Please check your connection and retry.';
+        landingStatus.className = 'status error-text';
+        showToast('List creation failed. No local list was created.', 'error');
+      } finally {
+        createListBtn.disabled = false;
+        setLoading(false);
+      }
     }
 
     function createLocalList(preparedBy) {
@@ -635,76 +728,62 @@
         previousListStatus.className = 'status error-text';
         return;
       }
-
       setLoading(true, 'Loading previous list...');
       previousListStatus.textContent = '';
       try {
         const data = await callAppsScriptJsonp({ action: 'getList', listId });
-        if (!data.rows || data.rows.length === 0) {
-          previousListStatus.textContent = `No rows found for List No. ${listId}.`;
+        if (!data || data.ok !== true || !Array.isArray(data.rows) || data.rows.length === 0) {
+          previousListStatus.textContent = 'No saved rows found for List No. ' + listId + '.';
           previousListStatus.className = 'status error-text';
           return;
         }
         openExistingList(listId, data.preparedBy, data.rows);
-        showToast(`List No. ${listId} loaded.`);
+        showToast('List No. ' + listId + ' loaded.');
       } catch (err) {
-        const localList = getListsState().lists[listId];
-        if (localList) {
-          openExistingList(listId, localList.preparedBy, localList.rows || []);
-          showToast(`Loaded local List No. ${listId}.`, 'error');
-        } else {
-          previousListStatus.textContent = `Could not load List No. ${listId}.`;
-          previousListStatus.className = 'status error-text';
-        }
+        previousListStatus.textContent = 'Could not load this list from Google Sheet. Retry when connected.';
+        previousListStatus.className = 'status error-text';
       } finally {
         setLoading(false);
       }
     }
 
     async function searchRows() {
-      const machineNo = machineInput.value.trim();
-      if (!machineNo) {
-        statusEl.textContent = 'Please enter a Machine No.';
+      const query = machineInput.value.trim();
+      if (!query) {
+        statusEl.textContent = 'Please enter a search value.';
         statusEl.className = 'status error-text';
         return;
       }
-
-      setLoading(true, 'Searching...');
+      setLoading(true, 'Searching deputation records...');
       resultTable.hidden = true;
       resultTbody.innerHTML = '';
       statusEl.textContent = '';
       statusEl.className = 'status muted';
-
+      searchBtn.disabled = true;
       try {
-        const res = await fetch(SHEET_CSV_URL);
-        if (!res.ok) throw new Error('Could not fetch Google Sheet data.');
-        const rows = parseRows(await res.text())
-          .filter(row => String(row['Machine No.']).trim() === machineNo)
-          .sort((a, b) => parseDisplayDateForSort(b.DATE) - parseDisplayDateForSort(a.DATE));
-        const existing = await getExistingRows(rows.map(row => row.RowKey));
-        const currentKeys = new Set(currentListRows.map(row => row.RowKey));
-
-        searchRowsCache = rows.map(row => ({
-          ...row,
-          existingListNo: existing[row.RowKey] || null,
-          addedToCurrent: currentKeys.has(row.RowKey)
-        }));
-
+        const allRows = await loadSourceRows();
+        const type = searchTypeInput.value;
+        const matching = allRows.filter(row => {
+          if(type === 'call') return String(row['Call ID'] || '').trim().toLowerCase() === query.toLowerCase();
+          if(type === 'engineer') return String(row['Engineer Name'] || '').toLowerCase().includes(query.toLowerCase());
+          return String(row['Machine No.'] || '').trim() === query;
+        }).sort((a,b) => parseDisplayDateForSort(b.DATE)-parseDisplayDateForSort(a.DATE));
+        if(matching.length > 250) throw new Error('Too many matches. Please use a more specific search.');
+        const existing = await getExistingRows(matching.map(row => row.RowKey));
+        const currentKeys = new Set(currentListRows.map(row=>row.RowKey));
+        searchRowsCache = matching.map(row=>({...row,existingListNo:existing[row.RowKey]||null,addedToCurrent:currentKeys.has(row.RowKey)}));
         if (!searchRowsCache.length) {
-          statusEl.textContent = `No rows found for Machine No. ${machineNo}.`;
+          statusEl.textContent = 'No matching records found.';
           statusEl.className = 'status muted';
           return;
         }
-
         renderSearchRows();
-        statusEl.textContent = `${searchRowsCache.length} row(s) found.`;
+        statusEl.textContent = searchRowsCache.length + ' matching record(s). Existing list entries are locked.';
         statusEl.className = 'status success-text';
       } catch (err) {
-        statusEl.textContent = `Search failed: ${err.message}`;
+        statusEl.textContent = 'Search unavailable: '+(err.message||'Please retry.');
         statusEl.className = 'status error-text';
-      } finally {
-        setLoading(false);
-      }
+      } finally { searchBtn.disabled = false; setLoading(false); }
     }
 
     function renderSearchRows() {
@@ -761,7 +840,7 @@
       ].forEach(([label, value]) => {
         const item = document.createElement('div');
         item.className = 'detail-item';
-        item.innerHTML = `<span>${label}</span>${value || '-'}`;
+        item.innerHTML = `<span>${escapeHtml(label)}</span>${escapeHtml(value || '-')}</span>`;
         modalDetails.appendChild(item);
       });
       siteLocationInput.value = selectedModalRow["Site's Location"] || '';
@@ -830,7 +909,7 @@
       }
 
       setLoading(true, 'Saving row...');
-      if (listSyncPromise) await listSyncPromise.catch(() => {});
+      // List numbers are now server-confirmed before the builder opens.
 
       const item = {
         'List No.': currentListId,
@@ -871,10 +950,8 @@
           closeModal();
           showToast(`Already added in List No. ${err.existingListNo}.`, 'error');
         } else {
-          addItemLocally(item);
-          markSearchRowAdded(item.RowKey);
-          closeModal();
-          showToast('Saved locally. Google Sheet save failed.', 'error');
+          modalError.textContent = 'Google Sheet save failed. Your entry was not added; please retry.';
+          showToast('Could not save row to Google Sheet.', 'error');
         }
       } finally {
         setLoading(false);
@@ -937,8 +1014,8 @@
     }
 
     function buildPrintableHtml() {
-      const rowsHtml = currentListRows.map(row => `<tr>${LIST_HEADERS.map(header => `<td>${row[header] || ''}</td>`).join('')}</tr>`).join('');
-      return `<!doctype html><html><head><title>TA-DA List No. ${currentListId}</title><style>body{font-family:Arial,sans-serif;margin:24px;}h1{display:flex;justify-content:center;align-items:baseline;gap:42px;font-size:20px;margin-bottom:18px;}.print-list-no{font-weight:800;letter-spacing:.3px;}.print-date{font-family:Georgia,serif;font-style:italic;font-weight:600;color:#444;}table{border-collapse:collapse;width:100%;font-size:12px;}th,td{border:1px solid #333;padding:6px;text-align:left;}th{background:#eee}.sign{display:flex;justify-content:space-between;margin-top:54px;font-weight:bold;}</style></head><body><h1><span class="print-list-no">TA-DA List No. - ${currentListId}</span><span class="print-date">Date : ${todayDisplay()}</span></h1><table><thead><tr>${LIST_HEADERS.map(header => `<th>${header}</th>`).join('')}</tr></thead><tbody>${rowsHtml}</tbody></table><div class="sign"><div>Prepared By: ${currentPreparedBy}</div><div>Posted By: ___________</div></div></body></html>`;
+      const rowsHtml = currentListRows.map(row => `<tr>${LIST_HEADERS.map(header => `<td>${escapeHtml(row[header] || '')}</td>`).join('')}</tr>`).join('');
+      return `<!doctype html><html><head><title>TA-DA List No. ${currentListId}</title><style>body{font-family:Arial,sans-serif;margin:24px;}h1{display:flex;justify-content:center;align-items:baseline;gap:42px;font-size:20px;margin-bottom:18px;}.print-list-no{font-weight:800;letter-spacing:.3px;}.print-date{font-family:Georgia,serif;font-style:italic;font-weight:600;color:#444;}table{border-collapse:collapse;width:100%;font-size:12px;}th,td{border:1px solid #333;padding:6px;text-align:left;}th{background:#eee}.sign{display:flex;justify-content:space-between;margin-top:54px;font-weight:bold;}</style></head><body><h1><span class="print-list-no">TA-DA List No. - ${escapeHtml(currentListId)}</span><span class="print-date">Date : ${todayDisplay()}</span></h1><table><thead><tr>${LIST_HEADERS.map(header => `<th>${header}</th>`).join('')}</tr></thead><tbody>${rowsHtml}</tbody></table><div class="sign"><div>Prepared By: ${escapeHtml(currentPreparedBy)}</div><div>Posted By: ___________</div></div></body></html>`;
     }
 
     function printList() {
@@ -1023,6 +1100,10 @@
       appPage.hidden = true;
       landingPage.hidden = false;
       preparedByInput.focus();
+    });
+    searchTypeInput.addEventListener('change', () => {
+      machineInput.placeholder = searchTypeInput.value === 'engineer' ? 'Enter engineer name' : searchTypeInput.value === 'call' ? 'Enter call ID' : 'Enter machine number';
+      resultTable.hidden = true; statusEl.textContent = '';
     });
     searchBtn.addEventListener('click', searchRows);
     machineInput.addEventListener('keydown', event => { if (event.key === 'Enter') searchRows(); });
