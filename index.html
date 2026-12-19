@@ -75,6 +75,15 @@
           </div>
           <button id="searchBtn" class="btn-primary">Search Records</button>
         </div>
+        <details class="search-refinements">
+          <summary>Refine search <span>Branch / date range</span></summary>
+          <div class="refinement-fields">
+            <div><label for="branchFilter">Branch</label><select id="branchFilter"><option value="">All branches</option></select></div>
+            <div><label for="dateFrom">From Date</label><input id="dateFrom" type="date" /></div>
+            <div><label for="dateTo">To Date</label><input id="dateTo" type="date" /></div>
+            <button type="button" id="clearSearchFilters" class="btn-secondary">Clear</button>
+          </div>
+        </details>
         <div id="status" class="status muted" role="status" aria-live="polite"></div>
         <div class="table-wrap">
           <table id="resultTable" hidden>
