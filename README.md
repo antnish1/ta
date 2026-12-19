@@ -1,73 +1,59 @@
-# TA-DA Calculation System (Google Sheet)
+# Frontier TA/DA List Builder
 
-Simple production-ready web page for two users to:
-- create a unique TA/DA List No.,
-- choose **Prepared By** without login,
-- view previous lists by List No.,
-- search Google Sheet rows by exact `Machine No.`,
-- add available rows with a `+` button,
-- block rows already saved in any list using `DATE + Engineer Name + Machine No.` as `RowKey`,
-- enter Total KM, DA type, editable site location, and hotel charges in a modal,
-- calculate rounded TA/DA totals automatically,
-- print or download the list.
+Compact, search-first list-preparation portal. **Scope:** search deputation calls → select entry → calculate TA/DA → save to numbered list → reopen, print or export. Verification, approval and payments are handled separately and are intentionally not part of this portal.
 
-## Engineer autocomplete + minimal summary (December 2026)
+**Production frontend:** https://antnish1.github.io/ta/
 
-- Engineer Name search now offers a keyboard-accessible dropdown populated from **unique names in the current deputation CSV**. Suggestions filter as you type, select a name to run an exact-name search, and support Arrow Up/Down, Enter and Escape.
-- Full search history is **paginated 40 results at a time**, with server duplicate checks for visible entries. No fixed 60-record rejection.
-- TA/DA figures use a **flat, borderless summary strip** instead of three oversized cards; buttons use more distinctive shapes with restrained hover motion.
-- The existing Google Sheet, Apps Script, calculations, duplicate rules, saved lists, printing and Excel exports remain unchanged.
-- Suggestions depend on successful access to the source CSV; if it is unavailable, manual name search remains available once the source is reachable.
+## Architecture
 
-## Visual redesign + Car transport (December 2026)
+- `index.html` — static, accessible page markup.
+- `styles.css` — consolidated responsive design system, table, modal and hover styles.
+- `core.js` — testable pure calculation rules, RowKey preservation and in-browser indexed search.
+- `api.js` — isolated legacy-compatible Google Apps Script JSONP transport.
+- `app.js` — user interface, data parsing, autocomplete, list management, print and Excel.
+- `apps-script/Code.gs` — Apps Script source mirrored in GitHub. **Editing GitHub does not automatically deploy this backend.**
+- `tests/` — calculation, search and Apps Script regression tests, run with `npm test`.
 
-- Full-screen visual refresh with external `redesign.css`: corporate navy header, compact list workspace, responsive controls, new landing panel, and a rebuilt white calculation dialog.
-- Added **Car** to transport options. **Bike = ₹3.15/km**, **Car = ₹7.25/km** (rounded to the nearest rupee, consistent with the current Bike method).
-- Bus and Train retain **manual TA entry**; DA amounts and hotel charges remain unchanged.
-- The chosen mode, per-kilometre rate, TA, DA and total are saved through the existing Apps Script fields; **no database changes required**.
-- Switching transport resets the previous TA input to avoid carrying calculated rates into a manual entry.
-- Verification, approval and payment workflows have intentionally **not** been added.
+Data remains in the existing **Old TADA** Google Sheet. The `Lists` and `List_Items` headers, numbering and saved records are preserved.
 
-## Updated builder (December 2026)
+## Supported workflows
 
-The frontend has been refreshed into a compact navy/teal interface while retaining the existing Google Sheets + Apps Script backend.
+1. Choose Prepared By and create the next server-confirmed numbered list, or load a prior list.
+2. Search exact Machine Number, exact Call ID, or partial/exact Engineer Name. Engineer suggestions originate from the deputation CSV.
+3. Optionally refine by Branch and From/To Date. Queries use an index cached for 2 minutes within the tab.
+4. Results are sorted by date and paginated in groups of 40, with live server duplicate checks for each visible page.
+5. Select an eligible onsite record to enter the travel details and save. Workshop calls stay ineligible.
+6. Print the list or export Excel, with CSV fallback when the optional Excel library is unavailable.
 
-- Search deputation entries by **exact Machine Number**, **exact Call ID**, or **partial Engineer Name**.
-- Source CSV is cached for 2 minutes in the current page to speed up repeat searches; each search still checks saved RowKeys against the server.
-- List numbers are created by Apps Script before opening the entry builder.
-- An entry is shown as saved **only after the Google Sheet confirms the save**. A failed save remains in the form for retry, rather than silently becoming a browser-only entry.
-- Existing workshop restriction, Bike TA rate (3.15/km), DA types (Half 125 / Full 250 / Other), manual Bus/Train TA, hotel charges, historical lists, printing and Excel export are retained.
-- Search results are capped at 60 to avoid excessively long legacy JSONP requests.
+### Preserved calculation rules
 
-**Scope:** list preparation only. Verification and approval remain in another system.
+| Transport | TA calculation |
+| --- | --- |
+| Bike | ₹3.15 per km, rounded to nearest rupee |
+| Car | ₹7.25 per km, rounded to nearest rupee |
+| Bus / Train | Manual TA |
 
-**Operational note:** The GitHub Pages interface relies on the preexisting Apps Script Web App URL in `index.html` and the source sheet CSV export. Both must remain reachable. Browser storage is *not* a substitute for the authoritative Google Sheet.
+DA: Half ₹125, Full ₹250, Other manual, or No DA; hotel charges optional. Total = TA + DA + hotel charges.
 
-## Run
+**Historical duplicate identity:** `DATE + Engineer Name + Machine No.` (lowercase and trimmed, separated by `|`). Do not change this without a reviewed data migration.
 
-Open `index.html` in a browser. The first screen shows **Prepared By**, **Create List**, and **View Previous List**.
+## Saving and reliability
 
-## Important Apps Script note
+- List creation requires a server response before the UI opens.
+- A row appears saved only after server confirmation or a successful server-side reconciliation after a lost response.
+- The browser does not create standalone local-only lists.
+- Unknown save status is shown explicitly; never assume a timeout means the server failed.
+- Backend source includes request-ID deduplication for create-list requests, a guard against cross-list duplicates and callback validation. **These specific backend improvements work only after deploying that Apps Script version.**
+- The current transport is still a public JSONP GET endpoint because the legacy deployment is not an authenticated API. This is a known limitation; do not describe it as access-controlled.
 
-The deployed Apps Script Web App URL is built into `index.html` as `DEFAULT_APPS_SCRIPT_URL`, so users do not see or enter it on the frontend.
+## Development
 
-Because backend logic checks duplicate `RowKey` values before saving, redeploy `apps-script/Code.gs` after changing it:
+Use `npm test` for pure-core and backend-mock regression checks. `npm run check` also checks JS syntax. GitHub Actions runs the same checks on pull requests and pushes.
 
-1. Open the Google Sheet.
-2. Go to **Extensions > Apps Script**.
-3. Paste the contents of `apps-script/Code.gs`.
-4. Click **Deploy > Manage deployments**.
-5. Edit the current Web App deployment or create a new deployment.
-6. Set **Execute as** to yourself.
-7. Set **Who has access** to the users who need to save rows.
-8. If you create a new deployment URL, replace `DEFAULT_APPS_SCRIPT_URL` in `index.html`.
+Do not run write operations against the production spreadsheet as part of automated tests. Use a copy of the spreadsheet for integration testing before deploying an Apps Script change.
 
-## Google Sheet tabs used
+## Deployment and rollback
 
-The Apps Script creates/uses:
-- `Lists` for List No., Prepared By, and Created At.
-- `List_Items` for selected TA/DA rows and duplicate RowKey checks.
+See [docs/RELEASE.md](docs/RELEASE.md) for the required release checklist, manual Apps Script deployment instructions and smoke tests. GitHub Pages updates when `main` is published. The Apps Script project is separate and does **not** sync from GitHub automatically.
 
-## Local fallback
-
-If Apps Script is unavailable, the page can still add rows locally in the current browser, but those rows are not shared with the other user and are not protected by backend duplicate checks.
+Legacy `redesign.css` is retained in the repository for historical reference only; the new page loads `styles.css`.
