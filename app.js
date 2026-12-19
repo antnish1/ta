@@ -8,6 +8,10 @@
     const csvCache = { value:null, index:null, fetchedAt:0, promise:null };
     const CSV_CACHE_MS = 120000;
     const searchTypeInput = document.getElementById('searchType');
+    const branchFilter = document.getElementById('branchFilter');
+    const dateFromInput = document.getElementById('dateFrom');
+    const dateToInput = document.getElementById('dateTo');
+    const clearSearchFilters = document.getElementById('clearSearchFilters');
     const engineerSuggestions = document.getElementById('engineerSuggestions');
     const resultPager = document.getElementById('resultPager');
     const resultRange = document.getElementById('resultRange');
@@ -104,6 +108,11 @@
         csvCache.index = index;
         csvCache.fetchedAt = Date.now();
         engineerNames = index.names;
+        const oldBranch = branchFilter.value;
+        const branches = [...new Set(rows.map(row=>String(row.Location || '').trim()).filter(Boolean))]
+          .sort((a,b)=>a.localeCompare(b));
+        branchFilter.replaceChildren(new Option('All branches',''), ...branches.map(name=>new Option(name,name)));
+        branchFilter.value = oldBranch;
         return index;
       })();
       try { return await csvCache.promise; } finally { csvCache.promise = null; }
@@ -420,7 +429,17 @@
         const type=searchTypeInput.value;
         const nameQuery=normalizedText(query);
         const exactName=type==='engineer' && selectedEngineer && normalizedText(selectedEngineer)===nameQuery;
+        const from = dateFromInput.value ? new Date(dateFromInput.value + 'T00:00:00').getTime() : null;
+        const to = dateToInput.value ? new Date(dateToInput.value + 'T23:59:59').getTime() : null;
+        if (from !== null && to !== null && from > to)
+          throw new Error('From Date cannot be later than To Date.');
         const matching=[...TadaCore.search(index,type,query,exactName)]
+          .filter(row => {
+            if (branchFilter.value && row.Location !== branchFilter.value) return false;
+            if (from === null && to === null) return true;
+            const date = parseDisplayDateForSort(row.DATE);
+            return date && (from === null || date >= from) && (to === null || date <= to);
+          })
           .sort((a,b)=>parseDisplayDateForSort(b.DATE)-parseDisplayDateForSort(a.DATE));
         searchRowsCache=matching.map(row=>({...row,existingListNo:null,addedToCurrent:currentListRows.some(x=>x.RowKey===row.RowKey)}));
         if(!searchRowsCache.length){
@@ -847,6 +866,10 @@
     });
     prevResultPage.addEventListener('click',()=>changeResultPage(-1));
     nextResultPage.addEventListener('click',()=>changeResultPage(1));
+    clearSearchFilters.addEventListener('click',()=>{
+      branchFilter.value=''; dateFromInput.value=''; dateToInput.value='';
+      if(machineInput.value.trim()) searchRows();
+    });
     searchBtn.addEventListener('click', searchRows);
 
     modeOfTransportInput.addEventListener('change', () => {
