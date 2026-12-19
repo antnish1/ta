@@ -1130,7 +1130,11 @@
     });
     searchBtn.addEventListener('click', searchRows);
     machineInput.addEventListener('keydown', event => { if (event.key === 'Enter') searchRows(); });
-    modeOfTransportInput.addEventListener('change', updateModalCalculations);
+    modeOfTransportInput.addEventListener('change', () => {
+      // Never carry a calculated Bike/Car amount into a manually entered Bus/Train claim.
+      totalTaInput.value = '';
+      updateModalCalculations();
+    });
     totalKmInput.addEventListener('input', updateModalCalculations);
     totalTaInput.addEventListener('input', updateModalCalculations);
     daTypeInput.addEventListener('change', updateModalCalculations);
