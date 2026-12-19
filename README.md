@@ -11,6 +11,14 @@ Simple production-ready web page for two users to:
 - calculate rounded TA/DA totals automatically,
 - print or download the list.
 
+## Engineer autocomplete + minimal summary (December 2026)
+
+- Engineer Name search now offers a keyboard-accessible dropdown populated from **unique names in the current deputation CSV**. Suggestions filter as you type, select a name to run an exact-name search, and support Arrow Up/Down, Enter and Escape.
+- Full search history is **paginated 40 results at a time**, with server duplicate checks for visible entries. No fixed 60-record rejection.
+- TA/DA figures use a **flat, borderless summary strip** instead of three oversized cards; buttons use more distinctive shapes with restrained hover motion.
+- The existing Google Sheet, Apps Script, calculations, duplicate rules, saved lists, printing and Excel exports remain unchanged.
+- Suggestions depend on successful access to the source CSV; if it is unavailable, manual name search remains available once the source is reachable.
+
 ## Visual redesign + Car transport (December 2026)
 
 - Full-screen visual refresh with external `redesign.css`: corporate navy header, compact list workspace, responsive controls, new landing panel, and a rebuilt white calculation dialog.
