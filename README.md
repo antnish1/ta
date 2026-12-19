@@ -11,6 +11,15 @@ Simple production-ready web page for two users to:
 - calculate rounded TA/DA totals automatically,
 - print or download the list.
 
+## Visual redesign + Car transport (December 2026)
+
+- Full-screen visual refresh with external `redesign.css`: corporate navy header, compact list workspace, responsive controls, new landing panel, and a rebuilt white calculation dialog.
+- Added **Car** to transport options. **Bike = ₹3.15/km**, **Car = ₹7.25/km** (rounded to the nearest rupee, consistent with the current Bike method).
+- Bus and Train retain **manual TA entry**; DA amounts and hotel charges remain unchanged.
+- The chosen mode, per-kilometre rate, TA, DA and total are saved through the existing Apps Script fields; **no database changes required**.
+- Switching transport resets the previous TA input to avoid carrying calculated rates into a manual entry.
+- Verification, approval and payment workflows have intentionally **not** been added.
+
 ## Updated builder (December 2026)
 
 The frontend has been refreshed into a compact navy/teal interface while retaining the existing Google Sheets + Apps Script backend.
