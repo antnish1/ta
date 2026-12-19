@@ -174,6 +174,7 @@
       .modal { width:calc(100vw - 20px); max-height:calc(100vh - 35px); overflow:auto; }
     }
   </style>
+  <link rel="stylesheet" href="./redesign.css?v=3" />
 </head>
 <body>
   <div id="loaderOverlay" class="loader-overlay" aria-live="polite" aria-busy="true">
@@ -183,35 +184,39 @@
 
   <main class="page-shell">
     <header class="header">
-      <h1>TA/DA List Builder</h1>
-      <p class="muted">Frontier Commercial Vehicles · Engineer tour bill preparation</p>
+      <div class="header-brand">
+        <div class="header-mark" aria-hidden="true">F</div>
+        <div><h1>TA/DA List Builder</h1><p class="muted">Frontier Commercial Vehicles · Engineer Tour Bills</p></div>
+      </div>
+      <span class="header-tag">OPERATIONS / TA–DA</span>
     </header>
 
     <section id="landingPage" class="landing">
       <div class="card">
-        <h2>Prepare a New TA/DA List</h2>\n        <p class="section-note">Create a list, find engineer calls, and add travel allowances.</p>
-        <div class="form-grid">
-          <div>
-            <label for="preparedBy">Prepared By</label>
-            <select id="preparedBy">
-              <option value="">Select user</option>
-              <option value="Ankita Tiwari">Ankita Tiwari</option>
-              <option value="Ashish Upadhyay">Ashish Upadhyay</option>
-            </select>
+        <div class="landing-hero">
+          <aside class="landing-intro">
+            <div><span class="eyebrow">FRONTIER · SERVICE OPERATIONS</span><h2>Tour allowance,<br>simplified.</h2><p>Find engineer visits, calculate travel allowances, and prepare accurate lists in one focused workspace.</p></div>
+            <div><div class="mini-step"><b>01</b> Create or open a list</div><div class="mini-step"><b>02</b> Find deputation records</div><div class="mini-step"><b>03</b> Add entries & export</div></div>
+          </aside>
+          <div class="landing-workspace">
+            <div>
+              <h3>Start a New List</h3>
+              <p class="section-note">Select the preparer to generate the next list number.</p>
+              <div class="form-grid">
+                <div><label for="preparedBy">Prepared By</label><select id="preparedBy"><option value="">Select user</option><option value="Ankita Tiwari">Ankita Tiwari</option><option value="Ashish Upadhyay">Ashish Upadhyay</option></select></div>
+                <button id="createListBtn" class="btn-primary">+ Create List</button>
+              </div>
+              <div id="landingStatus" class="status muted"></div>
+            </div>
+            <hr />
+            <div>
+              <h3>Open a Previous List</h3>
+              <p class="section-note">Retrieve existing entries by list number.</p>
+              <div class="form-row"><div style="min-width:180px;flex:1"><label for="previousListNo">List Number</label><input id="previousListNo" type="number" min="1" placeholder="Enter list number"/></div><button id="viewPreviousListBtn" class="btn-secondary">Open List</button></div>
+              <div id="previousListStatus" class="status muted"></div>
+            </div>
           </div>
-          <button id="createListBtn" class="btn-primary">Create List</button>
         </div>
-        <div id="landingStatus" class="status muted"></div>
-        <hr style="border:0;border-top:1px solid var(--border);margin:22px 0;" />
-        <h3>View Previous List</h3>
-        <div class="form-row">
-          <div style="min-width:180px;flex:1;">
-            <label for="previousListNo">List No.</label>
-            <input id="previousListNo" type="number" min="1" placeholder="Enter List No." />
-          </div>
-          <button id="viewPreviousListBtn" class="btn-secondary">View List</button>
-        </div>
-        <div id="previousListStatus" class="status muted"></div>
       </div>
     </section>
 
@@ -222,7 +227,7 @@
       </div>
 
       <section class="card search-card">
-        <h2>Find Deputation Records</h2>
+        <div class="section-heading"><h2><span class="section-number">01</span> Find Deputation Records</h2></div>
         <p class="section-note">Search records, then select eligible visits to add to the current list.</p>
         <div class="search-controls">
           <div class="field">
@@ -255,7 +260,7 @@
       <section class="card list-card">
         <div class="toolbar">
           <div>
-            <h2>Prepared TA/DA Entries</h2>
+            <h2><span class="section-number">02</span> Prepared TA/DA Entries</h2>
           </div>
           <div class="form-row">
             <button id="printBtn" class="btn-secondary" disabled>Print</button>
@@ -287,13 +292,16 @@
     <div class="modal">
       <div class="modal-header">
         <div>
-          <h2 id="modalTitle">Add Row to Current List</h2>
-          <p class="muted">Confirm call details and enter TA/DA information.</p>
+          <h2 id="modalTitle">Add TA/DA Entry</h2>
+          <p class="muted">Review the visit details and calculate the travel allowance.</p>
         </div>
         <button id="closeModalBtn" class="btn-close" type="button">Close</button>
       </div>
+      <div class="modal-scroll">
+      <div class="modal-subheading">Deputation details</div>
       <div id="modalDetails" class="detail-grid"></div>
-      <div class="form-grid">
+      <div class="modal-subheading">Travel & allowance</div>
+      <div class="modal-fields">
         <div>
           <label for="siteLocationInput">Site's Location</label>
           <input id="siteLocationInput" type="text" placeholder="Enter site location" />
@@ -301,17 +309,19 @@
         <div>
           <label for="modeOfTransportInput">Mode Of Transport *</label>
           <select id="modeOfTransportInput">
-            <option value="Bike">Bike</option>
+            <option value="Bike">Bike — ₹3.15/km</option>
+            <option value="Car">Car — ₹7.25/km</option>
             <option value="Bus">Bus</option>
             <option value="Train">Train</option>
           </select>
         </div>
         <div>
           <label for="totalKmInput">Total KM *</label>
-          <input id="totalKmInput" type="number" min="0" step="0.01" placeholder="Enter KM" />
+          <input id="totalKmInput" type="number" min="0" step="0.01" placeholder="Enter kilometres" />
+          <small id="rateHint" class="field-hint">Bike: ₹3.15 per km</small>
         </div>
         <div>
-          <label for="totalTaInput">TA Amt.</label>
+          <label for="totalTaInput">Travel Allowance (TA)</label>
           <input id="totalTaInput" type="number" min="0" step="1" readonly />
         </div>
         <div>
@@ -332,14 +342,16 @@
           <input id="hotelChargesInput" type="number" min="0" step="1" placeholder="Optional" />
         </div>
         <div>
-          <label for="totalTaDaInput">Total TA + DA</label>
+          <label for="totalTaDaInput">Calculated Total (₹)</label>
           <input id="totalTaDaInput" type="text" readonly />
         </div>
       </div>
-      <div id="modalError" class="status error-text"></div>
+      <div class="modal-summary"><span class="summary-label">TOTAL CLAIM (TA + DA + HOTEL)</span><strong id="modalGrandTotal" class="summary-amount">₹0</strong></div>
+      <div id="modalError" class="status error-text" role="alert"></div>
+      </div>
       <div class="modal-actions">
         <button id="cancelModalBtn" class="btn-danger" type="button">Cancel</button>
-        <button id="saveModalBtn" class="btn-primary" type="button" disabled>Save Row</button>
+        <button id="saveModalBtn" class="btn-primary" type="button" disabled>Add to List</button>
       </div>
     </div>
   </div>
@@ -349,6 +361,7 @@
     const DEFAULT_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw2AjPYajbXUv9C9JJenKhs-1GyCJuBO6LstQuOjKk6rjw2ZkwajVecJgoDGmENzXJ-JQ/exec';
     const XLSX_CDN_URL = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
     const TA_RATE = 3.15;
+    const CAR_TA_RATE = 7.25;
     const csvCache = { value:null, fetchedAt:0 };
     const CSV_CACHE_MS = 120000;
     const searchTypeInput = document.getElementById('searchType');
@@ -402,6 +415,8 @@
     const daAmountInput = document.getElementById('daAmountInput');
     const hotelChargesInput = document.getElementById('hotelChargesInput');
     const totalTaDaInput = document.getElementById('totalTaDaInput');
+    const modalGrandTotal = document.getElementById('modalGrandTotal');
+    const rateHint = document.getElementById('rateHint');
     const modalError = document.getElementById('modalError');
 
     let currentListId = null;
@@ -853,36 +868,43 @@
       updateModalCalculations();
       modalError.textContent = '';
       rowModal.classList.add('active');
+      document.body.classList.add('modal-open');
       totalKmInput.focus();
     }
 
     function closeModal() {
       rowModal.classList.remove('active');
+      document.body.classList.remove('modal-open');
       selectedModalRow = null;
     }
 
     function getModalAmounts() {
       const modeOfTransport = modeOfTransportInput.value;
       const isBike = modeOfTransport === 'Bike';
+      const isCar = modeOfTransport === 'Car';
+      const isPerKm = isBike || isCar;
+      const applicableRate = isCar ? CAR_TA_RATE : TA_RATE;
       const km = Number(totalKmInput.value);
       const validKm = totalKmInput.value !== '' && !Number.isNaN(km) && km >= 0;
       const manualTaRaw = totalTaInput.value === '' ? 0 : Number(totalTaInput.value);
       const validManualTa = !Number.isNaN(manualTaRaw) && manualTaRaw >= 0;
-      const totalTa = isBike ? (validKm ? Math.round(km * TA_RATE) : 0) : (validManualTa ? Math.round(manualTaRaw) : 0);
+      const totalTa = isPerKm ? (validKm ? Math.round(km * applicableRate) : 0) : (validManualTa ? Math.round(manualTaRaw) : 0);
       const daType = daTypeInput.value;
       const customDa = Number(daAmountInput.value || 0);
       const daAmount = daType === 'Half' ? 125 : daType === 'Full' ? 250 : daType === 'Other' ? Math.round(customDa) : 0;
       const hotelChargesRaw = hotelChargesInput.value === '' ? 0 : Number(hotelChargesInput.value);
       const validHotel = !Number.isNaN(hotelChargesRaw) && hotelChargesRaw >= 0;
       const hotelCharges = validHotel ? Math.round(hotelChargesRaw) : 0;
-      return { km, validKm, modeOfTransport, isBike, totalTa, validManualTa, daType, daAmount, hotelCharges, validHotel, totalTaDa: totalTa + daAmount + hotelCharges };
+      return { km, validKm, modeOfTransport, isBike, isCar, isPerKm, applicableRate, totalTa, validManualTa, daType, daAmount, hotelCharges, validHotel, totalTaDa: totalTa + daAmount + hotelCharges };
     }
 
     function updateModalCalculations() {
       const amounts = getModalAmounts();
       const isOtherDa = daTypeInput.value === 'Other';
-      totalTaInput.readOnly = amounts.isBike;
-      if (amounts.isBike) totalTaInput.value = formatAmount(amounts.totalTa);
+      totalTaInput.readOnly = amounts.isPerKm;
+      if (amounts.isPerKm) totalTaInput.value = formatAmount(amounts.totalTa);
+      rateHint.textContent = amounts.isCar ? 'Car: ₹7.25 per km · rounded to nearest rupee' : amounts.isBike ? 'Bike: ₹3.15 per km · rounded to nearest rupee' : 'Enter TA manually for bus/train';
+      modalGrandTotal.textContent = '₹' + Number(amounts.totalTaDa).toLocaleString('en-IN');
       daAmountInput.readOnly = !isOtherDa;
       if (!isOtherDa) daAmountInput.value = formatAmount(amounts.daAmount);
       totalTaDaInput.value = formatAmount(amounts.totalTaDa);
@@ -929,7 +951,7 @@
         "Site's Location": siteLocationInput.value.trim(),
         'Mode Of Transport': amounts.modeOfTransport,
         'Total KM': formatAmount(amounts.km),
-        'TA Rate': amounts.isBike ? TA_RATE.toFixed(2) : '',
+        'TA Rate': amounts.isPerKm ? amounts.applicableRate.toFixed(2) : '',
         'Total TA': formatAmount(amounts.totalTa),
         'TA Amt.': formatAmount(amounts.totalTa),
         'DA Type': amounts.daType,
