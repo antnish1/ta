@@ -148,3 +148,90 @@ body.modal-open{overflow:hidden}
 }
 @media(max-width:380px){.modal-fields{grid-template-columns:1fr!important}.detail-grid{grid-template-columns:1fr 1fr!important}.header h1{font-size:14px!important}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+
+/* V4 — flat financial summary, refined buttons and engineer autosuggest */
+.totals{
+  display:flex!important;
+  align-items:baseline!important;
+  justify-content:flex-end!important;
+  gap:24px!important;
+  border-top:1px solid #e5edf1!important;
+  border-radius:0!important;
+  padding:20px 4px 6px!important;
+  margin-top:16px!important;
+  background:transparent!important;
+}
+.total-box,.total-box:last-child,.total-box.grand-total{
+  display:flex!important;flex-direction:column!important;gap:6px!important;
+  padding:0!important;margin:0!important;border:0!important;
+  border-radius:0!important;background:transparent!important;
+  min-width:122px!important;box-shadow:none!important;
+  transition:transform .23s ease!important;
+}
+.total-box:hover{transform:translateY(-2px)}
+.total-box>span{font-size:10.5px!important;letter-spacing:.55px;text-transform:uppercase;color:#788d9b;font-weight:750}
+.total-box strong,.total-box:last-child strong{font-size:23px!important;line-height:1.1;font-weight:850;color:#163b50;letter-spacing:-.65px}
+.total-box.grand-total{min-width:200px!important}
+.total-box.grand-total strong{color:#00897c!important;font-size:29px!important}
+.total-box.grand-total span{color:#1b6470}
+.total-box.grand-total small{font-size:10px;color:#7896a1;font-weight:550;text-transform:none;letter-spacing:0}
+.total-separator{align-self:stretch;min-height:35px;width:1px;background:#dbe5ea;flex:0 0 1px}
+/* Minimal surface treatment: no raised metric cards anywhere */
+.modal-summary{border:0!important;border-top:1px solid #e1ecea!important;border-radius:0!important;background:transparent!important;padding:14px 0 4px!important;margin-top:15px!important}
+.modal-summary .summary-amount{font-size:27px!important}
+#modalDetails .detail-item{box-shadow:none!important;border:0!important;border-bottom:1px solid #e2eaef!important;border-radius:0!important;background:transparent!important;padding:8px 9px!important;min-height:54px!important}
+.app-page>.toolbar{box-shadow:none!important;background:transparent!important;border:0!important;padding:5px 0!important;margin-bottom:12px!important}
+.app-page>.toolbar .badge{box-shadow:none!important}
+button:not(:disabled){will-change:transform}
+.btn-primary,.btn-new-list,.btn-secondary,.btn-danger,.btn-close{
+  border-radius:9px 15px 9px 15px!important;
+  transition:background .2s ease,box-shadow .2s ease,transform .2s ease!important;
+}
+.btn-primary:hover:not(:disabled),.btn-new-list:hover:not(:disabled){
+  transform:translateY(-2px)!important;box-shadow:0 7px 17px rgba(0,105,105,.19)!important
+}
+.btn-secondary:hover:not(:disabled),.btn-danger:hover:not(:disabled),.btn-close:hover:not(:disabled){transform:translateY(-1px)!important}
+.btn-add:hover:not(:disabled){transform:scale(1.09)!important}
+.btn-add:active:not(:disabled){transform:scale(.96)!important}
+.search-card,.list-card{transition:border-color .2s ease,box-shadow .2s ease!important}
+.search-card:hover,.list-card:hover{border-color:#cbdfe2!important;box-shadow:0 5px 22px rgba(25,78,91,.045)!important}
+/* Accessible engineer typeahead */
+.suggest-field{position:relative;min-width:0}
+.suggestions{
+  position:absolute;top:calc(100% + 5px);left:0;right:0;z-index:45;
+  max-height:292px;overflow:auto;border-radius:12px;
+  background:#fff;border:1px solid #d5e6e8;
+  box-shadow:0 18px 44px rgba(23,52,65,.18);
+  padding:5px;animation:suggestion-enter .16s ease-out;
+}
+.suggestions[hidden]{display:none!important}
+@keyframes suggestion-enter{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.suggestion-item{
+  display:block;width:100%;min-height:36px;text-align:left;
+  padding:9px 11px!important;border:0!important;border-radius:7px!important;
+  background:white!important;color:#18384e!important;font-size:12px!important;font-weight:620!important;
+  transition:background .12s ease,padding .12s ease!important;
+}
+.suggestion-item:hover,.suggestion-item[aria-selected=true]{
+  background:#e8f6f4!important;color:#007d74!important;padding-left:15px!important
+}
+.suggestion-empty{padding:13px 11px;color:#7b8b98;font-size:12px}
+/* Paginate large engineer histories instead of rejecting matches */
+.result-pager{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px 1px 1px;border-top:1px solid #e8eef1;margin-top:12px;color:#71899a;font-size:11.5px}
+.result-pager[hidden]{display:none!important}
+.pager-actions{display:flex;align-items:center;gap:8px}
+.pager-actions button{min-height:32px!important;padding:6px 11px!important}
+.pager-number{font-size:11px;font-weight:800;color:#375b6a;min-width:65px;text-align:center}
+@media(max-width:650px){
+ .totals{gap:11px!important;justify-content:space-between!important;padding:14px 0 3px!important}
+ .total-box,.total-box:last-child,.total-box.grand-total{min-width:0!important;flex:1!important}
+ .total-box strong,.total-box:last-child strong{font-size:17px!important}
+ .total-box.grand-total strong{font-size:20px!important}
+ .total-box>span{font-size:9px!important;letter-spacing:0}
+ .total-box.grand-total small{display:none}
+ .total-separator{min-height:32px}
+ .result-pager{flex-wrap:wrap}
+ .pager-actions{width:100%;justify-content:space-between}
+ .suggestions{max-height:260px}
+}
