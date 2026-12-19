@@ -11,6 +11,21 @@ Simple production-ready web page for two users to:
 - calculate rounded TA/DA totals automatically,
 - print or download the list.
 
+## Updated builder (December 2026)
+
+The frontend has been refreshed into a compact navy/teal interface while retaining the existing Google Sheets + Apps Script backend.
+
+- Search deputation entries by **exact Machine Number**, **exact Call ID**, or **partial Engineer Name**.
+- Source CSV is cached for 2 minutes in the current page to speed up repeat searches; each search still checks saved RowKeys against the server.
+- List numbers are created by Apps Script before opening the entry builder.
+- An entry is shown as saved **only after the Google Sheet confirms the save**. A failed save remains in the form for retry, rather than silently becoming a browser-only entry.
+- Existing workshop restriction, Bike TA rate (3.15/km), DA types (Half 125 / Full 250 / Other), manual Bus/Train TA, hotel charges, historical lists, printing and Excel export are retained.
+- Search results are capped at 60 to avoid excessively long legacy JSONP requests.
+
+**Scope:** list preparation only. Verification and approval remain in another system.
+
+**Operational note:** The GitHub Pages interface relies on the preexisting Apps Script Web App URL in `index.html` and the source sheet CSV export. Both must remain reachable. Browser storage is *not* a substitute for the authoritative Google Sheet.
+
 ## Run
 
 Open `index.html` in a browser. The first screen shows **Prepared By**, **Create List**, and **View Previous List**.
